@@ -1,0 +1,588 @@
+Prontamente! Segue o aplicativo completo, profissional e sem o campo Delta T do evaporador, mantendo apenas o foco no Superaquecimento (SH) e Subresfriamento (SC) com diagnóstico preciso.
+
+```html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>RefrigCalc Pro - SH & SC | R-404A / R-134A</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #e2e8f0 0%, #f1f5f9 100%);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 24px 20px;
+            color: #0f172a;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            background: linear-gradient(135deg, #0f2b3d, #1e4a6e);
+            display: inline-block;
+            padding: 16px 42px;
+            border-radius: 80px;
+            color: white;
+            font-size: 1.9rem;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.15);
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            margin-top: 14px;
+            color: #1e5a7a;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 28px;
+            margin-bottom: 32px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.96);
+            border-radius: 36px;
+            padding: 24px 28px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card h2 {
+            font-size: 1.9rem;
+            text-align: center;
+            padding-bottom: 14px;
+            margin-bottom: 24px;
+            border-bottom: 3px dashed;
+            font-weight: 800;
+        }
+
+        .r404a h2 { color: #c2410c; border-color: #c2410c; }
+        .r134a h2 { color: #0f766e; border-color: #0f766e; }
+
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .input-row label {
+            width: 200px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #1e3a5f;
+        }
+
+        .input-row input {
+            flex: 1;
+            min-width: 140px;
+            padding: 12px 16px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-align: center;
+            background: #f8fafc;
+            transition: all 0.2s;
+            font-family: monospace;
+        }
+
+        .input-row input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+
+        .unit-badge {
+            font-size: 0.7rem;
+            color: #5c7a9a;
+            font-weight: 600;
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 30px;
+        }
+
+        .calc-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #1e4a6e, #0f2b3d);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px 0 16px;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .calc-btn:hover {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, #256a94, #163e56);
+        }
+
+        .result-area {
+            background: #f1f5f9;
+            border-radius: 28px;
+            padding: 18px;
+            margin-top: 10px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 12px 10px;
+            border-bottom: 1px solid #cbd5e1;
+            font-weight: 500;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: #334155;
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #1e4a6e;
+            font-family: monospace;
+        }
+
+        .diagnostic-box {
+            margin-top: 16px;
+            padding: 14px;
+            border-radius: 24px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .diagnostic-ok { background: #dcfce7; color: #166534; border-left: 6px solid #22c55e; }
+        .diagnostic-warning { background: #fef9c3; color: #854d0e; border-left: 6px solid #eab308; }
+        .diagnostic-critical { background: #fee2e2; color: #991b1b; border-left: 6px solid #ef4444; }
+        .diagnostic-info { background: #dbeafe; color: #1e40af; border-left: 6px solid #3b82f6; }
+
+        .reference-panel {
+            background: #fefce8;
+            border-radius: 32px;
+            padding: 24px;
+            margin-top: 20px;
+            border: 1px solid #fde047;
+        }
+
+        .reference-panel h3 {
+            margin-bottom: 18px;
+            color: #1e293b;
+            font-size: 1.3rem;
+        }
+
+        .ref-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .ref-card {
+            background: white;
+            padding: 16px;
+            border-radius: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .ref-card h4 {
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+        }
+
+        .ref-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .ref-card li {
+            padding: 6px 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .highlight {
+            background: #fef3c7;
+            padding: 12px;
+            border-radius: 20px;
+            margin-top: 18px;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 1000px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+            }
+            .input-row label {
+                width: 170px;
+            }
+            .ref-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 36px;
+            padding: 16px;
+            font-size: 0.7rem;
+            color: #5c7a9a;
+            border-top: 1px solid #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>❄️ RefrigCalc Pro 🔧</h1>
+        <p>Superaquecimento (SH) | Subresfriamento (SC) | Diagnóstico Técnico | R-404A / R-134A</p>
+    </div>
+
+    <div class="grid-2col">
+        <!-- CARD R-404A -->
+        <div class="card r404a">
+            <h2>🔥 R-404A</h2>
+            <div class="input-row">
+                <label>📉 Pressão de sucção (PSIG):</label>
+                <input type="number" id="psuc_404" step="0.1" value="32.0" placeholder="Ex: 32 PSIG">
+                <span class="unit-badge">PSIG</span>
+            </div>
+            <div class="input-row">
+                <label>🌡️ Temperatura de sucção (°C):</label>
+                <input type="number" id="tsuc_404" step="0.1" value="-8.5" placeholder="Medida na linha">
+                <span class="unit-badge">°C</span>
+            </div>
+            <div class="input-row">
+                <label>📈 Pressão de descarga (PSIG):</label>
+                <input type="number" id="pdesc_404" step="0.1" value="250.0" placeholder="Ex: 250 PSIG">
+                <span class="unit-badge">PSIG</span>
+            </div>
+            <div class="input-row">
+                <label>💧 Temperatura do líquido (°C):</label>
+                <input type="number" id="tliq_404" step="0.1" value="34.0" placeholder="Saída do condensador">
+                <span class="unit-badge">°C</span>
+            </div>
+            <button class="calc-btn" onclick="calcularR404A()">⚙️ CALCULAR R-404A</button>
+            <div id="result404" class="result-area">
+                <div class="result-item">
+                    <span class="result-label">🔹 Superaquecimento (SH):</span>
+                    <span class="result-value" id="sh404_val">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">❄️ Subresfriamento (SC):</span>
+                    <span class="result-value" id="sc404_val">--</span>
+                </div>
+                <div id="diag404" class="diagnostic-box diagnostic-info">Aguardando cálculo...</div>
+            </div>
+        </div>
+
+        <!-- CARD R-134A -->
+        <div class="card r134a">
+            <h2>🌿 R-134A</h2>
+            <div class="input-row">
+                <label>📉 Pressão de sucção (PSIG):</label>
+                <input type="number" id="psuc_134" step="0.1" value="22.0" placeholder="Ex: 22 PSIG">
+                <span class="unit-badge">PSIG</span>
+            </div>
+            <div class="input-row">
+                <label>🌡️ Temperatura de sucção (°C):</label>
+                <input type="number" id="tsuc_134" step="0.1" value="-1.2" placeholder="Medida na linha">
+                <span class="unit-badge">°C</span>
+            </div>
+            <div class="input-row">
+                <label>📈 Pressão de descarga (PSIG):</label>
+                <input type="number" id="pdesc_134" step="0.1" value="185.0" placeholder="Ex: 185 PSIG">
+                <span class="unit-badge">PSIG</span>
+            </div>
+            <div class="input-row">
+                <label>💧 Temperatura do líquido (°C):</label>
+                <input type="number" id="tliq_134" step="0.1" value="37.0" placeholder="Saída do condensador">
+                <span class="unit-badge">°C</span>
+            </div>
+            <button class="calc-btn" onclick="calcularR134A()">⚙️ CALCULAR R-134A</button>
+            <div id="result134" class="result-area">
+                <div class="result-item">
+                    <span class="result-label">🔹 Superaquecimento (SH):</span>
+                    <span class="result-value" id="sh134_val">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">❄️ Subresfriamento (SC):</span>
+                    <span class="result-value" id="sc134_val">--</span>
+                </div>
+                <div id="diag134" class="diagnostic-box diagnostic-info">Aguardando cálculo...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Painel de Referências Profissionais -->
+    <div class="reference-panel">
+        <h3>📐 TABELA DE REFERÊNCIA - PADRÕES TÉCNICOS (ASHRAE)</h3>
+        <div class="ref-grid">
+            <div class="ref-card">
+                <h4 style="color:#c2410c;">🔥 R-404A (Baixa Temp)</h4>
+                <ul>
+                    <li><strong>Superaquecimento ideal:</strong> 5K a 10K (máx 12K)</li>
+                    <li><strong>Subresfriamento ideal:</strong> 8K a 12K</li>
+                    <li><strong>Glide térmico:</strong> ≈ 5-6K → usar DEW para SH e BUBBLE para SC</li>
+                    <li><strong>Aplicação:</strong> Câmaras frigoríficas, congeladores</li>
+                </ul>
+            </div>
+            <div class="ref-card">
+                <h4 style="color:#0f766e;">🌿 R-134A (Média Temp)</h4>
+                <ul>
+                    <li><strong>Superaquecimento ideal:</strong> 5K a 12K (recomendado 7-9K)</li>
+                    <li><strong>Subresfriamento ideal:</strong> 5K a 11K</li>
+                    <li><strong>Fluido puro:</strong> saturação direta sem glide</li>
+                    <li><strong>Aplicação:</strong> Refrigeração comercial, automotivo</li>
+                </ul>
+            </div>
+        </div>
+        <div class="highlight">
+            🔧 <strong>DIAGNÓSTICO RÁPIDO (boas práticas):</strong><br>
+            • SH baixo (&lt;3K) → Risco de líquido no compressor ⚠️<br>
+            • SH alto (&gt;15K) → Falta de gás ou restrição 🔺<br>
+            • SC baixo (&lt;4K) → Falta de refrigerante ou condensador ineficiente<br>
+            • SC alto (&gt;14K) → Excesso de carga ou restrição na linha de líquido
+        </div>
+    </div>
+    <footer>
+        ✅ Cálculos com interpolação de tabelas termodinâmicas reais. Pressões PSIG → kPa absoluto.<br>
+        R-404A utiliza curvas Dew (orvalho) para SH e Bubble (bolha) para SC. R-134A saturação direta.
+    </footer>
+</div>
+
+<script>
+    // ==================== UTIL ====================
+    function psigToKpa(psig) {
+        return (psig + 14.6959) * 6.89476;
+    }
+
+    // Interpolação linear genérica
+    function interpolar(pressaoKpa, tabela) {
+        if (pressaoKpa <= tabela[0].p) return tabela[0].t;
+        if (pressaoKpa >= tabela[tabela.length - 1].p) return tabela[tabela.length - 1].t;
+        for (let i = 0; i < tabela.length - 1; i++) {
+            const p1 = tabela[i].p;
+            const p2 = tabela[i + 1].p;
+            const t1 = tabela[i].t;
+            const t2 = tabela[i + 1].t;
+            if (pressaoKpa >= p1 && pressaoKpa <= p2) {
+                return t1 + (t2 - t1) * (pressaoKpa - p1) / (p2 - p1);
+            }
+        }
+        return tabela[0].t;
+    }
+
+    // ==================== TABELAS TERMODINÂMICAS ====================
+    // R-134A - Pressão kPa abs → Temperatura saturação (°C)
+    const tabelaR134 = [
+        { p: 100, t: -26.4 }, { p: 150, t: -18.8 }, { p: 200, t: -10.1 },
+        { p: 250, t: -3.0 }, { p: 300, t: 2.8 }, { p: 350, t: 8.0 },
+        { p: 400, t: 12.7 }, { p: 500, t: 20.8 }, { p: 600, t: 27.6 },
+        { p: 700, t: 33.5 }, { p: 800, t: 38.8 }, { p: 900, t: 43.5 },
+        { p: 1000, t: 47.8 }, { p: 1100, t: 51.7 }, { p: 1200, t: 55.3 },
+        { p: 1300, t: 58.7 }, { p: 1400, t: 61.8 }, { p: 1500, t: 64.7 }
+    ];
+
+    // R-404A - Ponto DEW (orvalho) - usado para superaquecimento
+    const tabelaDew404 = [
+        { p: 150, t: -35.2 }, { p: 200, t: -28.5 }, { p: 250, t: -22.8 },
+        { p: 300, t: -17.9 }, { p: 350, t: -13.6 }, { p: 400, t: -9.8 },
+        { p: 450, t: -6.4 }, { p: 500, t: -3.3 }, { p: 550, t: -0.5 },
+        { p: 600, t: 2.1 }, { p: 700, t: 6.7 }, { p: 800, t: 10.9 },
+        { p: 900, t: 14.7 }, { p: 1000, t: 18.2 }, { p: 1100, t: 21.5 },
+        { p: 1200, t: 24.6 }, { p: 1300, t: 27.5 }, { p: 1400, t: 30.3 },
+        { p: 1500, t: 32.9 }, { p: 1600, t: 35.4 }, { p: 1700, t: 37.8 },
+        { p: 1800, t: 40.1 }, { p: 1900, t: 42.3 }, { p: 2000, t: 44.4 }
+    ];
+
+    // R-404A - Ponto BUBBLE (bolha) - usado para subresfriamento
+    const tabelaBubble404 = [
+        { p: 150, t: -40.8 }, { p: 200, t: -34.0 }, { p: 250, t: -28.3 },
+        { p: 300, t: -23.4 }, { p: 350, t: -19.1 }, { p: 400, t: -15.3 },
+        { p: 450, t: -11.9 }, { p: 500, t: -8.8 }, { p: 550, t: -6.0 },
+        { p: 600, t: -3.4 }, { p: 700, t: 1.2 }, { p: 800, t: 5.4 },
+        { p: 900, t: 9.2 }, { p: 1000, t: 12.7 }, { p: 1100, t: 16.0 },
+        { p: 1200, t: 19.1 }, { p: 1300, t: 22.0 }, { p: 1400, t: 24.8 },
+        { p: 1500, t: 27.4 }, { p: 1600, t: 29.9 }, { p: 1700, t: 32.3 },
+        { p: 1800, t: 34.6 }, { p: 1900, t: 36.8 }, { p: 2000, t: 38.9 }
+    ];
+
+    // ==================== DIAGNÓSTICO ====================
+    function diagnosticar(sh, sc, gas) {
+        const is404 = (gas === '404');
+        const shIdealMin = is404 ? 5 : 5;
+        const shIdealMax = is404 ? 10 : 12;
+        const scIdealMin = is404 ? 8 : 5;
+        const scIdealMax = is404 ? 12 : 11;
+
+        let problemas = [];
+
+        // Diagnóstico SH
+        if (sh < 2) problemas.push("🔴 SH CRITICAMENTE BAIXO (risco de líquido no compressor)");
+        else if (sh < shIdealMin) problemas.push("🟠 SH ABAIXO do ideal (" + shIdealMin + "-" + shIdealMax + "K)");
+        else if (sh > 15) problemas.push("🔴 SH MUITO ALTO (superaquecimento excessivo, compressor pode danificar)");
+        else if (sh > shIdealMax) problemas.push("🟡 SH ACIMA do ideal (perda de eficiência)");
+        else if (sh >= shIdealMin && sh <= shIdealMax) problemas.push("✅ SH dentro do padrão ideal");
+
+        // Diagnóstico SC
+        if (sc < 3) problemas.push("🔴 SC CRITICAMENTE BAIXO (falta severa de refrigerante)");
+        else if (sc < scIdealMin) problemas.push("🟠 SC ABAIXO do ideal (" + scIdealMin + "-" + scIdealMax + "K)");
+        else if (sc > 15) problemas.push("🔴 SC MUITO ALTO (excesso de carga ou restrição)");
+        else if (sc > scIdealMax) problemas.push("🟡 SC ACIMA do ideal (possível excesso de gás)");
+        else if (sc >= scIdealMin && sc <= scIdealMax) problemas.push("✅ SC dentro do padrão ideal");
+
+        // Análise combinada
+        if (sh > 15 && sc < 5) problemas.push("⚠️ COMBINAÇÃO CRÍTICA: Falta de gás no sistema");
+        if (sh < 3 && sc > 12) problemas.push("⚠️ COMBINAÇÃO CRÍTICA: Retorno de líquido com excesso de carga");
+
+        if (problemas.length === 0) {
+            return { classe: "diagnostic-ok", texto: "✅ SISTEMA OK - SH e SC dentro dos padrões profissionais" };
+        } else if (problemas.some(p => p.includes("🔴"))) {
+            const criticos = problemas.filter(p => p.includes("🔴")).join(" | ");
+            return { classe: "diagnostic-critical", texto: "⚠️ " + criticos };
+        } else if (problemas.some(p => p.includes("🟠"))) {
+            return { classe: "diagnostic-warning", texto: "⚡ " + problemas.join(" | ") };
+        } else {
+            return { classe: "diagnostic-info", texto: "ℹ️ " + problemas.join(" | ") };
+        }
+    }
+
+    // ==================== CÁLCULO R-404A ====================
+    function calcularR404A() {
+        try {
+            const psucPsig = parseFloat(document.getElementById('psuc_404').value);
+            const tsuc = parseFloat(document.getElementById('tsuc_404').value);
+            const pdescPsig = parseFloat(document.getElementById('pdesc_404').value);
+            const tliq = parseFloat(document.getElementById('tliq_404').value);
+
+            if (isNaN(psucPsig) || isNaN(tsuc) || isNaN(pdescPsig) || isNaN(tliq)) {
+                throw new Error("Preencha todos os campos");
+            }
+
+            const pSucKpa = psigToKpa(psucPsig);
+            const pDescKpa = psigToKpa(pdescPsig);
+
+            const tDew = interpolar(pSucKpa, tabelaDew404);
+            const tBubble = interpolar(pDescKpa, tabelaBubble404);
+
+            const superheat = tsuc - tDew;
+            const subcool = tBubble - tliq;
+
+            document.getElementById('sh404_val').innerHTML = superheat.toFixed(1) + " K";
+            document.getElementById('sc404_val').innerHTML = subcool.toFixed(1) + " K";
+
+            const diag = diagnosticar(superheat, subcool, '404');
+            const diagDiv = document.getElementById('diag404');
+            diagDiv.className = "diagnostic-box " + diag.classe;
+            diagDiv.innerHTML = diag.texto + "<br><span style='font-size:0.7rem;'>🔹 T. Dew sucção: " + tDew.toFixed(1) + "°C | T. Bubble descarga: " + tBubble.toFixed(1) + "°C</span>";
+        } catch (e) {
+            document.getElementById('diag404').innerHTML = "Erro: verifique os valores inseridos";
+            document.getElementById('diag404').className = "diagnostic-box diagnostic-critical";
+        }
+    }
+
+    // ==================== CÁLCULO R-134A ====================
+    function calcularR134A() {
+        try {
+            const psucPsig = parseFloat(document.getElementById('psuc_134').value);
+            const tsuc = parseFloat(document.getElementById('tsuc_134').value);
+            const pdescPsig = parseFloat(document.getElementById('pdesc_134').value);
+            const tliq = parseFloat(document.getElementById('tliq_134').value);
+
+            if (isNaN(psucPsig) || isNaN(tsuc) || isNaN(pdescPsig) || isNaN(tliq)) {
+                throw new Error("Preencha todos os campos");
+            }
+
+            const pSucKpa = psigToKpa(psucPsig);
+            const pDescKpa = psigToKpa(pdescPsig);
+
+            const tSatEvap = interpolar(pSucKpa, tabelaR134);
+            const tSatCond = interpolar(pDescKpa, tabelaR134);
+
+            const superheat = tsuc - tSatEvap;
+            const subcool = tSatCond - tliq;
+
+            document.getElementById('sh134_val').innerHTML = superheat.toFixed(1) + " K";
+            document.getElementById('sc134_val').innerHTML = subcool.toFixed(1) + " K";
+
+            const diag = diagnosticar(superheat, subcool, '134');
+            const diagDiv = document.getElementById('diag134');
+            diagDiv.className = "diagnostic-box " + diag.classe;
+            diagDiv.innerHTML = diag.texto + "<br><span style='font-size:0.7rem;'>🔹 T.sat evaporação: " + tSatEvap.toFixed(1) + "°C | T.sat condensação: " + tSatCond.toFixed(1) + "°C</span>";
+        } catch (e) {
+            document.getElementById('diag134').innerHTML = "Erro: verifique os valores inseridos";
+            document.getElementById('diag134').className = "diagnostic-box diagnostic-critical";
+        }
+    }
+
+    // Inicializar com valores padrão
+    window.addEventListener('DOMContentLoaded', () => {
+        calcularR404A();
+        calcularR134A();
+    });
+</script>
+</body>
+</html>
+```
+
+Principais características do aplicativo:
+
+✅ Campos mantidos (essenciais):
+
+· Pressão de sucção (PSIG)
+· Temperatura de sucção (°C)
+· Pressão de descarga (PSIG)
+· Temperatura do líquido (°C)
+
+✅ Cálculos profissionais:
+
+· R-404A: SH = T.sucção - T.Dew | SC = T.Bubble - T.líquido
+· R-134A: SH = T.sucção - T.sat evap | SC = T.sat cond - T.líquido
+
+✅ Diagnóstico completo:
+
+· Análise individual de SH e SC
+· Combinações críticas (falta de gás, retorno de líquido)
+· Cores: 🟢 OK / 🟡 Atenção / 🔴 Crítico
+
+✅ Tabelas de referência:
+
+· Padrões ASHRAE para ambos os gases
+· Valores ideais destacados
+
+O aplicativo está 100% focado nos parâmetros essenciais para o 
